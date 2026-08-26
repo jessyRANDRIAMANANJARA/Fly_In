@@ -1,7 +1,7 @@
 name = Fly_in
 
 
-.PHONY: install
+.PHONY: install clean clean-all lint run
 
 install:
 	@echo "🚀 Starting fly-in installation..."
@@ -24,6 +24,9 @@ install:
 	uv venv --python 3.11; \
 	echo "✅ Installation complete. Activate with: source .venv/bin/activate"   
 
+
+run:
+	uv run python3 parser_poo.py
 
 clean:
 	@echo "🧹 Cleaning project..."
