@@ -71,7 +71,7 @@ class ConfigParser:
                 )
                 sys.exit(1)
 
-        if len(numbers) < 2:
+        if len(numbers) != 2:
             print(
                 "Zone coordinates must contain two integers, "
                 f"found {len(numbers)}"
@@ -196,19 +196,30 @@ class ConfigParser:
 
         if len(start_zones) != 1:
             raise InvalidConfigError(
-                f"La configuration doit contenir exactement 1 zone de départ "
-                f"'start_hub' (trouvées : {len(start_zones)})."
+                f"The configuration must contain exactly one start zone."
+                f"'start_hub' (found : {len(start_zones)})."
             )
 
         if len(end_zones) != 1:
             raise InvalidConfigError(
-                f"La configuration doit contenir exactement 1 zone d'arrivée "
-                f"'end_hub' (trouvées : {len(end_zones)})."
+                f"The configuration must contain exactly one destination zone. "
+                f"'end_hub' (found : {len(end_zones)})."
             )
 
 
 if __name__ == "__main__":
-    file_path = "maps/medium/03_priority_puzzle.txt"
+    path = ["maps/medium/02_circular_loop.txt",
+            "maps/medium/01_dead_end_trap.txt",
+            "maps/medium/03_priority_puzzle.txt",
+            "maps/easy/01_linear_path.txt",
+            "maps/easy/02_simple_fork.txt",
+            "maps/easy/03_basic_capacity.txt",
+            "maps/hard/01_maze_nightmare.txt",
+            "maps/hard/02_capacity_hell.txt",
+            "maps/hard/03_ultimate_challenge.txt",
+            "maps/challenger/01_the_impossible_dream.txt"
+            ]
+    file_path = path[9]
 
     try:
         parser = ConfigParser(file_path)
@@ -229,31 +240,31 @@ if __name__ == "__main__":
         print("=== STARTS ===")
         for zone in start_zones:
             print(
-                f"Nom: {zone.name} | Coords: {zone.coordinates} "
-                f"| Type: {zone.zone_type} | Couleur: {zone.color} "
+                f"Name: {zone.name} | Coords: {zone.coordinates} "
+                f"| Type: {zone.zone_type} | Color: {zone.color} "
                 f"| Max Drones: {zone.max_drones}"
             )
 
         print("\n=== HUBS ===")
         for zone in hub_zones:
             print(
-                f"Nom: {zone.name} | Coords: {zone.coordinates} "
-                f"| Type: {zone.zone_type} | Couleur: {zone.color} "
+                f"Name: {zone.name} | Coords: {zone.coordinates} "
+                f"| Type: {zone.zone_type} | Color: {zone.color} "
                 f"| Max Drones: {zone.max_drones}"
             )
 
         print("\n=== ENDS ===")
         for zone in end_zones:
             print(
-                f"Nom: {zone.name} | Coords: {zone.coordinates} "
-                f"| Type: {zone.zone_type} | Couleur: {zone.color} "
+                f"Name: {zone.name} | Coords: {zone.coordinates} "
+                f"| Type: {zone.zone_type} | Color: {zone.color} "
                 f"| Max Drones: {zone.max_drones}"
             )
 
         print("\n=== CONNECTIONS ===")
         for conn in connection_list:
             print(
-                f"Lien: {conn.zone_a} <-> {conn.zone_b} "
+                f"Link: {conn.zone_a} <-> {conn.zone_b} "
                 f"| Max Link Capacity: {conn.max_link_capacity}"
             )
 

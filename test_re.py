@@ -6,4 +6,4 @@ motif = r"\[(.*?)\]"
 resultat = re.search(motif, texte)
 
 if resultat:
-    print(resultat.group())  # Sortie: support@exemple.fr   
+    print(resultat.group())

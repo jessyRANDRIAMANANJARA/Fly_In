@@ -1,4 +1,4 @@
-# importing all the required libraries
+# importingr all the required libraries
 from sys import exit
 
 import pygame
