@@ -158,7 +158,7 @@ class PBSCC:
         self._push_node(open_list, root)
 
         while open_list:
-            self.print_open_list(open_list)
+            # self.print_open_list(open_list)
             _, _, current = heappop(open_list)
 
             # If no conflicts, success

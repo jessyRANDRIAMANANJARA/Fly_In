@@ -7,7 +7,7 @@ install:
 	@echo "🚀 Starting fly-in installation..."
 	@if [ ! -d "./.venv" ]; then \
 		echo "Creating virtual environment..."; \
-		python3 -m venv .venv; \
+		uv venv --clear; \
 	fi
 	@if ! command -v uv >/dev/null 2>&1; then \
 		echo "Installing uv..."; \
@@ -21,7 +21,7 @@ install:
 	fi; \
 	echo "Ensuring Python 3.11 is available..."; \
 	uv python install 3.11; \
-	uv venv --python 3.11; \
+# 	uv venv --python 3.11; \
 	echo "✅ Installation complete. Activate with: source .venv/bin/activate"   
 
 

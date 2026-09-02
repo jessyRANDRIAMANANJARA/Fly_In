@@ -103,8 +103,10 @@ class ConfigParser:
                 metadata["zone"] = value
             elif key == "color":
                 metadata["color"] = value
-            elif key == "max_drones" and value.isdigit():
+            elif key == "max_drones" and value.isdigit() and int(value) >= 1:
                 metadata["max_drones"] = int(value)
+            else:
+                raise InvalidConfigError("Max drones must be positive values")
 
         return metadata
 
@@ -132,6 +134,12 @@ class ConfigParser:
         zone_a = zones[0] if len(zones) >= 1 else ""
         zone_b = zones[1] if len(zones) >= 2 else ""
 
+        if len(zones) != 2:
+            raise InvalidConfigError(
+                "Connections must link only previously defined zones "
+                "using connection: <zone1>-<zone2> [metadata]."
+            )
+
         return Connection(
             zone_a=zone_a,
             zone_b=zone_b,
@@ -157,6 +165,7 @@ class ConfigParser:
                     color=str(meta["color"]),
                     max_drones=int(meta["max_drones"])
                 ))
+
         return zones
 
     def get_connections(self) -> list[Connection]:
@@ -193,6 +202,23 @@ class ConfigParser:
         """
         start_zones = self.get_zones("start_hub")
         end_zones = self.get_zones("end_hub")
+        hub_zones = self.get_zones("hub")
+        connection_list = self.get_connections()
+        nbr_drones = self.get_nbr_drones()
+
+        name: list[str] = []
+        name.append(start_zones[0].name)
+        name.append(end_zones[0].name)
+        for elem in hub_zones:
+            name.append(elem.name)
+
+        nbr_start = start_zones[0].max_drones
+        nbr_end = end_zones[0].max_drones
+        
+        if nbr_drones > nbr_start or nbr_end < nbr_drones:
+            raise InvalidConfigError (
+                "Max drones must be greater or equal than number drones!"
+            )
 
         if len(start_zones) != 1:
             raise InvalidConfigError(
@@ -202,8 +228,25 @@ class ConfigParser:
 
         if len(end_zones) != 1:
             raise InvalidConfigError(
-                f"The configuration must contain exactly one destination zone. "
+                f"The configuration must contain exactly one destination zone."
                 f"'end_hub' (found : {len(end_zones)})."
+            )
+        for conn in connection_list:
+            zone_1 = conn.zone_b
+            zone_2 = conn.zone_a
+            if zone_1 not in name or zone_2 not in name:
+                raise InvalidConfigError(
+                    "Invalid hub name!!!"
+                )
+            comp = (zone_1, zone_2, conn.max_link_capacity)
+            if comp in connection_list:
+                raise InvalidConfigError(
+                  "Connections must link only previously defined zones "
+                  "using connection: <zone1>-<zone2> [metadata]."
+                )
+        if nbr_drones == 0:
+            raise InvalidConfigError(
+                "Capacity values must be positive integers."
             )
 
 
@@ -219,7 +262,7 @@ if __name__ == "__main__":
             "maps/hard/03_ultimate_challenge.txt",
             "maps/challenger/01_the_impossible_dream.txt"
             ]
-    file_path = path[9]
+    file_path = path[0]
 
     try:
         parser = ConfigParser(file_path)
@@ -247,11 +290,15 @@ if __name__ == "__main__":
 
         print("\n=== HUBS ===")
         for zone in hub_zones:
-            print(
-                f"Name: {zone.name} | Coords: {zone.coordinates} "
-                f"| Type: {zone.zone_type} | Color: {zone.color} "
-                f"| Max Drones: {zone.max_drones}"
+            if zone.max_drones >= 1:
+                print(
+                    f"Name: {zone.name} | Coords: {zone.coordinates} "
+                    f"| Type: {zone.zone_type} | Color: {zone.color} "
+                    f"| Max Drones: {zone.max_drones}"
             )
+            else:
+                raise InvalidConfigError("Max drones must be >= 1, "
+                                         f"found: {zone.max_drones}")
 
         print("\n=== ENDS ===")
         for zone in end_zones:
@@ -263,6 +310,11 @@ if __name__ == "__main__":
 
         print("\n=== CONNECTIONS ===")
         for conn in connection_list:
+            zone_1 = conn.zone_b
+            zone_2 = conn.zone_a
+            comp: tuple[str, str, int] = (zone_1,
+                                          zone_2,
+                                          conn.max_link_capacity)
             print(
                 f"Link: {conn.zone_a} <-> {conn.zone_b} "
                 f"| Max Link Capacity: {conn.max_link_capacity}"
