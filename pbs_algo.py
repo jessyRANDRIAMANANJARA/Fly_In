@@ -241,7 +241,7 @@ class PBSCC:
 # ---------- Example Usage ----------
 if __name__ == "__main__":
     agents = [
-        Agent(0, (0, 0), (2, 2)),
+        Agent(0, (0, 0), (3, 2)),
         Agent(1, (1, 0), (3, 3)),
     ]
     env = None  # replace with your environment

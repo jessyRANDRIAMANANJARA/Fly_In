@@ -1,6 +1,8 @@
 import re
-import sys
 from typing import NamedTuple
+
+# Types de zones autorisés
+VALID_ZONE_TYPES = {"normal", "blocked", "restricted", "priority"}
 
 
 class Zone(NamedTuple):
@@ -31,65 +33,74 @@ class ConfigParser:
     """
     Responsable du chargement et de la conversion du fichier de configuration.
     """
-    def __init__(self, filepath: str):
+
+    def __init__(self, filepath: str) -> None:
         self.filepath = filepath
         self.raw_data: list[tuple[str, str]] = []
         self._load_file()
 
+    # ------------------------------------------------------------------ #
+    # Chargement du fichier
+    # ------------------------------------------------------------------ #
     def _load_file(self) -> None:
         """
         Lit le fichier et extrait les paires clé-valeur.
+        Ignore les lignes vides et les commentaires (#).
         """
         with open(self.filepath, "r") as f:
             for line in f:
                 line = line.strip()
-                if line and not line.startswith("#"):
-                    parts = line.split(":", 1)
-                    if len(parts) == 2:
-                        self.raw_data.append(
-                            (parts[0].strip(), parts[1].strip())
-                            )
+                if not line or line.startswith("#"):
+                    continue
+                parts = line.split(":", 1)
+                if len(parts) == 2:
+                    self.raw_data.append(
+                        (parts[0].strip(), parts[1].strip())
+                    )
 
+    # ------------------------------------------------------------------ #
+    # Parsing des coordonnées
+    # ------------------------------------------------------------------ #
     @staticmethod
     def _parse_coordinates(raw_val: str) -> tuple[int, int]:
         """
         Extrait et valide les deux coordonnées numériques d'une zone.
+        Exemple : 'start 0 0 [...]'  ->  (0, 0)
         """
-        # Ne conserver que la partie avant les métadonnées [...]
         clean_val = raw_val.split("[")[0].strip()
         tokens = clean_val.split()
-        coord_tokens = tokens[1:]
 
+        if len(tokens) < 3:
+            raise InvalidConfigError(
+                f"Zone line must contain a name and two integers, "
+                f"found: '{raw_val}'"
+            )
+
+        coord_tokens = tokens[1:3]
         numbers: list[int] = []
         for token in coord_tokens:
             try:
                 numbers.append(int(token))
             except ValueError:
-                print(
-                    "Zone coordinates must be integers "
-                    f"found '{token}'"
+                raise InvalidConfigError(
+                    f"Zone coordinates must be integers, found '{token}'"
                 )
-                sys.exit(1)
-
-        if len(numbers) != 2:
-            print(
-                "Zone coordinates must contain two integers, "
-                f"found {len(numbers)}"
-            )
-            sys.exit(1)
 
         return (numbers[0], numbers[1])
 
+    # ------------------------------------------------------------------ #
+    # Parsing des métadonnées de zone
+    # ------------------------------------------------------------------ #
     @staticmethod
     def _parse_zone_metadata(raw_val: str) -> dict[str, str | int]:
         """
-        Extrait les métadonnées de zone entre [...]
-        et applique les valeurs par défaut.
+        Extrait les métadonnées de zone entre [...] et applique
+        les valeurs par défaut si absentes.
         """
         metadata: dict[str, str | int] = {
             "zone": "normal",
             "color": "none",
-            "max_drones": 1
+            "max_drones": 1,
         }
 
         match = re.search(r"\[(.*?)\]", raw_val)
@@ -98,73 +109,98 @@ class ConfigParser:
 
         content = match.group(1)
         tags = re.findall(r"(\w+)=([^\s,]*)", content)
+
         for key, value in tags:
             if key == "zone":
+                if value not in VALID_ZONE_TYPES:
+                    raise InvalidConfigError(
+                        f"Zone types must be one of: "
+                        f"{', '.join(sorted(VALID_ZONE_TYPES))}. "
+                        f"Found: '{value}'"
+                    )
                 metadata["zone"] = value
             elif key == "color":
                 metadata["color"] = value
-            elif key == "max_drones" and value.isdigit() and int(value) >= 1:
+            elif key == "max_drones":
+                if not value.isdigit():
+                    raise InvalidConfigError(
+                        f"max_drones must be a positive integer, "
+                        f"found '{value}'"
+                    )
                 metadata["max_drones"] = int(value)
             else:
-                raise InvalidConfigError("Max drones must be positive values")
+                raise InvalidConfigError(f"Unknown metadata key: '{key}'")
 
         return metadata
 
+    # ------------------------------------------------------------------ #
+    # Parsing d'une connexion
+    # ------------------------------------------------------------------ #
     @staticmethod
     def _parse_connection(raw_val: str) -> Connection:
         """
-        Parse une ligne de connexion
-        type 'zoneA-zoneB [max_link_capacity=2]'.
+        Parse une ligne de connexion du type :
+            'zoneA-zoneB [max_link_capacity=2]'
         """
-        # Séparation de la partie connexion et des métadonnées [...]
         match = re.search(r"\[(.*?)\]", raw_val)
         meta_content = match.group(1) if match else ""
 
-        # Extraction de la capacité max
         max_capacity = 1
         cap_match = re.search(r"max_link_capacity=(\d+)", meta_content)
         if cap_match:
             max_capacity = int(cap_match.group(1))
+            if max_capacity < 1:
+                raise InvalidConfigError(
+                    "max_link_capacity must be a positive integer."
+                )
 
-        # Récupération de la partie sans les crochet
-        # pour extraire zone_a et zone_b
         connection_part = raw_val.split("[")[0].strip()
-        zones = [z.strip() for z in connection_part.split("-")]
 
-        zone_a = zones[0] if len(zones) >= 1 else ""
-        zone_b = zones[1] if len(zones) >= 2 else ""
-
-        if len(zones) != 2:
+        # On limite le split à 1 pour tolérer des tirets dans les noms
+        parts = connection_part.split("-", 1)
+        if len(parts) != 2 or not parts[0].strip() or not parts[1].strip():
             raise InvalidConfigError(
-                "Connections must link only previously defined zones "
-                "using connection: <zone1>-<zone2> [metadata]."
+                "Connections must link exactly two zones using "
+                "'connection: <zone1>-<zone2> [metadata]'."
             )
+
+        zone_a = parts[0].strip()
+        zone_b = parts[1].strip()
 
         return Connection(
             zone_a=zone_a,
             zone_b=zone_b,
-            max_link_capacity=max_capacity
-            )
+            max_link_capacity=max_capacity,
+        )
 
+    # ------------------------------------------------------------------ #
+    # Accesseurs publics
+    # ------------------------------------------------------------------ #
     def get_zones(self, key_filter: str) -> list[Zone]:
         """
-        Retourne la liste des objets Zone correspondant à une clé donnée.
+        Retourne la liste des objets Zone correspondant à une clé donnée
+        (par exemple 'start_hub', 'hub', 'end_hub').
         """
-        zones = []
+        zones: list[Zone] = []
         for key, val in self.raw_data:
-            if key == key_filter:
-                tokens = val.split()
-                name = tokens[0] if tokens else ""
-                coords = self._parse_coordinates(val)
-                meta = self._parse_zone_metadata(val)
+            if key != key_filter:
+                continue
 
-                zones.append(Zone(
+            tokens = val.split()
+            name = tokens[0] if tokens else ""
+
+            coords = self._parse_coordinates(val)
+            meta = self._parse_zone_metadata(val)
+
+            zones.append(
+                Zone(
                     name=name,
                     coordinates=coords,
                     zone_type=str(meta["zone"]),
                     color=str(meta["color"]),
-                    max_drones=int(meta["max_drones"])
-                ))
+                    max_drones=int(meta["max_drones"]),
+                )
+            )
 
         return zones
 
@@ -172,7 +208,7 @@ class ConfigParser:
         """
         Retourne la liste des objets Connection.
         """
-        connections = []
+        connections: list[Connection] = []
         for key, val in self.raw_data:
             if key == "connection":
                 connections.append(self._parse_connection(val))
@@ -184,21 +220,35 @@ class ConfigParser:
         """
         for key, val in self.raw_data:
             if key == "nb_drones":
-                # Extrait le premier nombre trouvé dans la valeur
                 numbers = [
                     int(token) for token in val.split() if token.isdigit()
-                    ]
+                ]
                 if numbers:
                     return numbers[0]
+                raise InvalidConfigError(
+                    f"nb_drones must be a positive integer, found '{val}'"
+                )
         return 0
 
+    # ------------------------------------------------------------------ #
+    # Validation
+    # ------------------------------------------------------------------ #
     def validate(self) -> None:
-        """Vérifie l'intégrité de la configuration.
-        Vérifications :
-        - Les coordonnées sont toutes des entiers
-        (garanti par le typage de _parse_coordinates).
+        """
+        Vérifie l'intégrité de la configuration :
+
         - Il existe exactement une zone de départ ('start_hub').
         - Il existe exactement une zone d'arrivée ('end_hub').
+        - Le nombre de drones est >= 1.
+        - Les hubs ont max_drones >= 1.
+        - Chaque connexion référence des zones connues.
+        - Aucune connexion n'est dupliquée (peu importe l'ordre).
+        - start_hub et end_hub ne peuvent pas être de type 'blocked'.
+
+        Note :
+        -----
+        La métadonnée max_drones est IGNORÉE sur les start_hub et end_hub.
+        Ces deux zones n'ont aucune limite de capacité.
         """
         start_zones = self.get_zones("start_hub")
         end_zones = self.get_zones("end_hub")
@@ -206,71 +256,80 @@ class ConfigParser:
         connection_list = self.get_connections()
         nbr_drones = self.get_nbr_drones()
 
-        name: list[str] = []
-        name.append(start_zones[0].name)
-        name.append(end_zones[0].name)
-        for elem in hub_zones:
-            name.append(elem.name)
-
-        nbr_start = start_zones[0].max_drones
-        nbr_end = end_zones[0].max_drones
-        
-        if nbr_drones > nbr_start or nbr_end < nbr_drones:
-            raise InvalidConfigError (
-                "Max drones must be greater or equal than number drones!"
-            )
-
+        # 1. Unicité start / end
         if len(start_zones) != 1:
             raise InvalidConfigError(
-                f"The configuration must contain exactly one start zone."
-                f"'start_hub' (found : {len(start_zones)})."
+                f"Exactly one start_hub required (found {len(start_zones)})."
             )
-
         if len(end_zones) != 1:
             raise InvalidConfigError(
-                f"The configuration must contain exactly one destination zone."
-                f"'end_hub' (found : {len(end_zones)})."
+                f"Exactly one end_hub required (found {len(end_zones)})."
             )
-        for conn in connection_list:
-            zone_1 = conn.zone_b
-            zone_2 = conn.zone_a
-            if zone_1 not in name or zone_2 not in name:
-                raise InvalidConfigError(
-                    "Invalid hub name!!!"
-                )
-            comp = (zone_1, zone_2, conn.max_link_capacity)
-            if comp in connection_list:
-                raise InvalidConfigError(
-                  "Connections must link only previously defined zones "
-                  "using connection: <zone1>-<zone2> [metadata]."
-                )
-        if nbr_drones == 0:
+
+        start = start_zones[0]
+        end = end_zones[0]
+
+        # 2. start / end ne peuvent pas être bloqués
+        if start.zone_type == "blocked":
             raise InvalidConfigError(
-                "Capacity values must be positive integers."
+                "start_hub cannot be of type 'blocked'."
+            )
+        if end.zone_type == "blocked":
+            raise InvalidConfigError(
+                "end_hub cannot be of type 'blocked'."
             )
 
+        # 3. Nombre de drones valide
+        if nbr_drones <= 0:
+            raise InvalidConfigError(
+                "Number of drones must be a positive integer (>= 1)."
+            )
 
+        # 4. Capacité des hubs uniquement
+        for zone in hub_zones:
+            if zone.max_drones < 1:
+                raise InvalidConfigError(
+                    f"max_drones must be >= 1 for zone '{zone.name}'."
+                )
+
+        # 5. Connexions : zones connues + pas de doublons
+        known = {z.name for z in (start_zones + hub_zones + end_zones)}
+
+        seen: set[tuple[str, str]] = set()
+        for conn in connection_list:
+            if conn.zone_a not in known or conn.zone_b not in known:
+                raise InvalidConfigError(
+                    f"Connection references unknown zone: "
+                    f"'{conn.zone_a}-{conn.zone_b}'."
+                )
+
+            a, b = sorted((conn.zone_a, conn.zone_b))
+            if (a, b) in seen:
+                raise InvalidConfigError(
+                    f"Redundant connection link: '{a}-{b}'."
+                )
+            seen.add((a, b))
+
+
+# ---------------------------------------------------------------------- #
+# Programme principal (test)
+# ---------------------------------------------------------------------- #
 if __name__ == "__main__":
-    path = ["maps/medium/02_circular_loop.txt",
-            "maps/medium/01_dead_end_trap.txt",
-            "maps/medium/03_priority_puzzle.txt",
-            "maps/easy/01_linear_path.txt",
-            "maps/easy/02_simple_fork.txt",
-            "maps/easy/03_basic_capacity.txt",
-            "maps/hard/01_maze_nightmare.txt",
-            "maps/hard/02_capacity_hell.txt",
-            "maps/hard/03_ultimate_challenge.txt",
-            "maps/challenger/01_the_impossible_dream.txt"
-            ]
-    file_path = path[0]
+    import sys
+
+    file_path = (
+        sys.argv[1]
+        if len(sys.argv) > 1
+        else "maps/easy/01_linear_path.txt"
+    )
 
     try:
         parser = ConfigParser(file_path)
 
-        start_zones: list[Zone] = parser.get_zones("start_hub")
-        hub_zones: list[Zone] = parser.get_zones("hub")
-        end_zones: list[Zone] = parser.get_zones("end_hub")
-        connection_list: list[Connection] = parser.get_connections()
+        start_zones = parser.get_zones("start_hub")
+        hub_zones = parser.get_zones("hub")
+        end_zones = parser.get_zones("end_hub")
+        connection_list = parser.get_connections()
         nbr_drones = parser.get_nbr_drones()
 
         print("=== CHECK CONFIG ===")
@@ -280,45 +339,40 @@ if __name__ == "__main__":
         print("\n=== NUMBER OF DRONES ===")
         print(f"Number of drones : {nbr_drones}")
 
-        print("=== STARTS ===")
+        print("\n=== STARTS ===")
         for zone in start_zones:
+            print(
+                f"Name: {zone.name} | Coords: {zone.coordinates} "
+                f"| Type: {zone.zone_type} | Color: {zone.color} "
+                f"| Max Drones: unlimited (ignored)"
+            )
+
+        print("\n=== HUBS ===")
+        for zone in hub_zones:
             print(
                 f"Name: {zone.name} | Coords: {zone.coordinates} "
                 f"| Type: {zone.zone_type} | Color: {zone.color} "
                 f"| Max Drones: {zone.max_drones}"
             )
-
-        print("\n=== HUBS ===")
-        for zone in hub_zones:
-            if zone.max_drones >= 1:
-                print(
-                    f"Name: {zone.name} | Coords: {zone.coordinates} "
-                    f"| Type: {zone.zone_type} | Color: {zone.color} "
-                    f"| Max Drones: {zone.max_drones}"
-            )
-            else:
-                raise InvalidConfigError("Max drones must be >= 1, "
-                                         f"found: {zone.max_drones}")
 
         print("\n=== ENDS ===")
         for zone in end_zones:
             print(
                 f"Name: {zone.name} | Coords: {zone.coordinates} "
                 f"| Type: {zone.zone_type} | Color: {zone.color} "
-                f"| Max Drones: {zone.max_drones}"
+                f"| Max Drones: unlimited (ignored)"
             )
 
         print("\n=== CONNECTIONS ===")
         for conn in connection_list:
-            zone_1 = conn.zone_b
-            zone_2 = conn.zone_a
-            comp: tuple[str, str, int] = (zone_1,
-                                          zone_2,
-                                          conn.max_link_capacity)
             print(
                 f"Link: {conn.zone_a} <-> {conn.zone_b} "
                 f"| Max Link Capacity: {conn.max_link_capacity}"
             )
 
-    except (FileNotFoundError, InvalidConfigError) as e:
+    except FileNotFoundError as e:
+        print("Fichier introuvable !")
+        print(f"Erreur : {e}")
+    except InvalidConfigError as e:
+        print("Invalide Configuration !!")
         print(f"Erreur : {e}")
