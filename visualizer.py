@@ -1,15 +1,14 @@
 """Simulateur graphique tkinter moderne et attractif pour Fly-in.
 
 Affiche le réseau de zones, les connexions avec leurs capacités, une grille
-spatiale pour évaluer les distances, et le déplacement des drones tour par tour.
+spatiale pour évaluer les distances,
+et le déplacement des drones tour par tour.
 """
 
-from __future__ import annotations
 
 import math
 import tkinter as tk
 from collections import defaultdict
-from typing import Optional
 
 from parser import ConfigParser, Zone
 
@@ -74,7 +73,7 @@ class Visualizer:
         self.connections = parser.get_connections()
         self.nbr_drones = parser.get_nbr_drones()
 
-        self.timelines: list[dict[int, tuple[str, Optional[str]]]] = []
+        self.timelines: list[dict[int, tuple[str, str | None]]] = []
         self._build_timelines()
 
         self.max_turn = max(
@@ -114,7 +113,7 @@ class Visualizer:
         self._create_control_panel()
 
         self.playing = False
-        self.after_id: Optional[str] = None
+        self.after_id: str | None = None
 
     def _create_header_panel(self) -> None:
         """Crée la barre supérieure avec statistiques et légende."""
@@ -171,7 +170,8 @@ class Visualizer:
                     1, 1, 13, 13, outline=color, width=2, dash=(2, 2)
                 )
             else:
-                indicator.create_rectangle(1, 1, 13, 13, outline=color, width=2)
+                indicator.create_rectangle(1, 1, 13, 13,
+                                           outline=color, width=2)
 
             tk.Label(
                 item_box,
@@ -228,7 +228,7 @@ class Visualizer:
             fg="#4a5568",
         ).pack(side=tk.LEFT, padx=5)
 
-        self.speed_var = tk.IntVar(value=500)
+        self.speed_var = tk.IntVar(value=800)
         self.speed_slider = tk.Scale(
             speed_frame,
             from_=50,
@@ -274,7 +274,8 @@ class Visualizer:
     def _to_screen(self, x: float, y: float) -> tuple[float, float]:
         """Convertit (x, y) monde en (px, py) écran."""
         px = self.margin + (x - self.min_x) * self.effective_scale
-        py = self.height - self.margin - (y - self.min_y) * self.effective_scale
+        py = self.height - self.margin - \
+            (y - self.min_y) * self.effective_scale
         return px, py
 
     def _color_to_hex(self, color: str) -> str:
@@ -303,7 +304,7 @@ class Visualizer:
     def _build_timelines(self) -> None:
         """Reconstruit la position de chaque drone à chaque tour."""
         for path in self.paths:
-            timeline: dict[int, tuple[str, Optional[str]]] = {}
+            timeline: dict[int, tuple[str, str | None]] = {}
             if not path:
                 self.timelines.append(timeline)
                 continue
@@ -426,7 +427,7 @@ class Visualizer:
                 x,
                 y - self.zone_radius - 12,
                 text=name,
-                font=("Segoe UI", 9, "bold"),
+                font=("Segoe UI", 6, "bold"),
                 fill="#1a202c",
             )
 
@@ -444,18 +445,18 @@ class Visualizer:
                 x,
                 y + self.zone_radius + 8,
                 text=cap_label,
-                font=("Segoe UI", 7, "bold"),
+                font=("Segoe UI", 5, "bold"),
                 fill="#4a5568",
             )
 
     def _find_position(
-        self, timeline: dict[int, tuple[str, Optional[str]]], turn: int
-    ) -> tuple[str, Optional[str]]:
+        self, timeline: dict[int, tuple[str, str | None]], turn: int
+    ) -> tuple[str, str | None]:
         """Trouve la zone ou la position de survol du drone au tour t."""
         if turn in timeline:
             return timeline[turn]
 
-        prev_turns = [t for t in timeline.keys() if t <= turn]
+        prev_turns = [t for t in timeline if t <= turn]
         if prev_turns:
             return timeline[max(prev_turns)]
 
@@ -464,7 +465,7 @@ class Visualizer:
 
     def _draw_drones(self, turn: int) -> None:
         """Dessine les drones avec dispersion pour une visibilité claire."""
-        occupancy: dict[tuple[str, Optional[str]], list[int]] = defaultdict(list)
+        occupancy: dict[tuple[str, str | None], list[int]] = defaultdict(list)
 
         for drone_idx, timeline in enumerate(self.timelines):
             pos = self._find_position(timeline, turn)
@@ -545,12 +546,13 @@ class Visualizer:
                     x,
                     y,
                     text=f"D{drone_id}",
-                    font=("Segoe UI", 7, "bold"),
+                    font=("Segoe UI", 6, "bold"),
                     fill="#ffffff",
                 )
 
         self.active_drones_label.config(
-            text=f"En vol: {active_count} | Arrivés: {delivered_count} / {self.nbr_drones}"
+            text=f"En vol: {active_count} | "
+            f"Arrivés: {delivered_count} / {self.nbr_drones}"
         )
 
     def refresh(self) -> None:

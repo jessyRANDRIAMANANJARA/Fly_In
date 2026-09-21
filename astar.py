@@ -8,13 +8,10 @@ Algorithme :
        les temps de survol (restricted) et les capacités de liens.
 """
 
-from __future__ import annotations
-
 import argparse
 import math
 from collections import defaultdict
 from heapq import heappop, heappush
-from typing import Optional
 
 from parser import ConfigParser, Connection, InvalidConfigError, Zone
 
@@ -124,7 +121,7 @@ class SpaceTimeAStar:
 
     def find_path(
         self, start_turn: int = 0
-    ) -> Optional[list[tuple[str, int]]]:
+    ) -> list[tuple[str, int]] | None:
         """Recherche le chemin optimal avec A* spatio-temporel."""
         start_h = self._heuristic(self.start_name)
         # Heap tuple: (f_score, g_cost, current_turn, zone)
@@ -202,7 +199,8 @@ class SpaceTimeAStar:
                     continue
 
                 # Poids additif du pas
-                step_cost = 0.8 if nb_zone.zone_type == "priority" else float(cost_turns)
+                step_cost = 0.8 if nb_zone.zone_type == "priority" \
+                    else float(cost_turns)
                 new_g = g + step_cost
 
                 if new_g < g_cost.get(next_state, float("inf")):
@@ -215,6 +213,7 @@ class SpaceTimeAStar:
                     )
 
         return None
+
 
 class MultiAgentPlanner:
     """Planificateur distribuant les drones pour optimiser le temps total."""
@@ -230,7 +229,6 @@ class MultiAgentPlanner:
         for i in range(len(path) - 1):
             a, ta = path[i]
             b, tb = path[i + 1]
-            delta = tb - ta
 
             if a == b:
                 self.reservations.reserve_zone(b, tb)
@@ -241,7 +239,7 @@ class MultiAgentPlanner:
         last_zone, last_turn = path[-1]
         self.reservations.reserve_zone(last_zone, last_turn)
 
-    def plan(self) -> Optional[list[list[tuple[str, int]]]]:
+    def plan(self) -> list[list[tuple[str, int]]] | None:
         """Calcule les itinéraires de tous les drones."""
         paths: list[list[tuple[str, int]]] = []
 
@@ -260,8 +258,11 @@ class MultiAgentPlanner:
 
         return paths
 
+
 def serialize_by_turn(paths: list[list[tuple[str, int]]]) -> dict[int, str]:
-    """Génère un dictionnaire associant chaque tour à son instruction d'affichage."""
+    """
+    Génère un dictionnaire associant chaque tour à son instruction d'affichage.
+    """
     timelines: list[dict[int, str]] = []
 
     for drone_idx, path in enumerate(paths, start=1):

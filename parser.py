@@ -83,11 +83,14 @@ class ConfigParser:
             elif key == "max_drones":
                 if not value.isdigit() or int(value) < 1:
                     raise InvalidConfigError(
-                        f"max_drones doit être un entier positif, reçu '{value}'"
+                        "max_drones doit être un "
+                        f"entier positif, reçu '{value}'"
                     )
                 metadata["max_drones"] = int(value)
             else:
-                raise InvalidConfigError(f"Clé de métadonnée inconnue : '{key}'")
+                raise InvalidConfigError(
+                    f"Clé de métadonnée inconnue : '{key}'"
+                    )
 
         return metadata
 
@@ -98,13 +101,15 @@ class ConfigParser:
 
         if len(tokens) < 3:
             raise InvalidConfigError(
-                f"Ligne de zone incomplète : '{raw_val}'. Format requis: Nom X Y"
+                "Ligne de zone incomplète : "
+                f"'{raw_val}'. Format requis: Nom X Y"
             )
 
         name = tokens[0]
         if "-" in name:
             raise InvalidConfigError(
-                f"Le nom de zone '{name}' contient un tiret ('-'), ce qui est interdit."
+                f"Le nom de zone '{name}' contient un "
+                "tiret ('-'), ce qui est interdit."
             )
 
         try:
@@ -112,7 +117,8 @@ class ConfigParser:
             y = int(tokens[2])
         except ValueError:
             raise InvalidConfigError(
-                f"Les coordonnées doivent être des entiers : '{tokens[1]} {tokens[2]}'"
+                "Les coordonnées doivent être des "
+                f"entiers : '{tokens[1]} {tokens[2]}'"
             )
 
         meta = self._parse_zone_metadata(raw_val)
@@ -126,7 +132,9 @@ class ConfigParser:
         )
 
     def _parse_connection(self, raw_val: str) -> Connection:
-        """Parse une ligne 'connection: zoneA-zoneB [max_link_capacity=N]'."""
+        """
+        Parse une ligne 'connection: zoneA-zoneB [max_link_capacity=N]'.
+        """
         match = re.search(r"\[(.*?)\]", raw_val)
         meta_content = match.group(1) if match else ""
 
@@ -178,7 +186,8 @@ class ConfigParser:
 
             if ":" not in line:
                 raise InvalidConfigError(
-                    f"Ligne {line_num} synthaxiquement invalide (manque ':') : '{line}'"
+                    f"Ligne {line_num} synthaxiquement "
+                    f"invalide (manque ':') : '{line}'"
                 )
 
             key, val = line.split(":", 1)
@@ -192,24 +201,30 @@ class ConfigParser:
                         raise ValueError
                 except ValueError:
                     raise InvalidConfigError(
-                        f"Ligne {line_num}: nb_drones doit être un entier >= 1, reçu '{val}'"
+                        f"Ligne {line_num}: nb_drones "
+                        f"doit être un entier >= 1, reçu '{val}'"
                     )
 
             elif key in ("start_hub", "end_hub", "hub"):
                 zone = self._parse_zone(val, key)
                 if zone.name in all_zones:
                     raise InvalidConfigError(
-                        f"Ligne {line_num}: Nom de zone en double '{zone.name}'"
+                        f"Ligne {line_num}: Nom de "
+                        f"zone en double '{zone.name}'"
                     )
                 all_zones[zone.name] = zone
 
                 if key == "start_hub":
                     if self.start_hub is not None:
-                        raise InvalidConfigError("Un seul start_hub est autorisé.")
+                        raise InvalidConfigError(
+                            "Un seul start_hub est autorisé."
+                            )
                     self.start_hub = zone
                 elif key == "end_hub":
                     if self.end_hub is not None:
-                        raise InvalidConfigError("Un seul end_hub est autorisé.")
+                        raise InvalidConfigError(
+                            "Un seul end_hub est autorisé."
+                            )
                     self.end_hub = zone
                 else:
                     self.hubs[zone.name] = zone
@@ -222,7 +237,8 @@ class ConfigParser:
                 )
                 if pair in seen_connections:
                     raise InvalidConfigError(
-                        f"Ligne {line_num}: Connexion en double entre '{conn.zone_a}' et '{conn.zone_b}'"
+                        f"Ligne {line_num}: Connexion en double "
+                        f"entre '{conn.zone_a}' et '{conn.zone_b}'"
                     )
                 seen_connections.add(pair)
                 self.connections.append(conn)
@@ -247,10 +263,14 @@ class ConfigParser:
             raise InvalidConfigError("Aucune zone 'end_hub' définie.")
 
         if self.start_hub.zone_type == "blocked":
-            raise InvalidConfigError("La zone start_hub ne peut pas être 'blocked'.")
+            raise InvalidConfigError(
+                "La zone start_hub ne peut pas être 'blocked'."
+                )
 
         if self.end_hub.zone_type == "blocked":
-            raise InvalidConfigError("La zone end_hub ne peut pas être 'blocked'.")
+            raise InvalidConfigError(
+                "La zone end_hub ne peut pas être 'blocked'."
+                )
 
         known_zones = {
             self.start_hub.name,
@@ -261,11 +281,13 @@ class ConfigParser:
         for conn in self.connections:
             if conn.zone_a not in known_zones:
                 raise InvalidConfigError(
-                    f"La connexion référence une zone inconnue '{conn.zone_a}'."
+                    "La connexion référence une zone "
+                    f"inconnue '{conn.zone_a}'."
                 )
             if conn.zone_b not in known_zones:
                 raise InvalidConfigError(
-                    f"La connexion référence une zone inconnue '{conn.zone_b}'."
+                    "La connexion référence une zone "
+                    f"inconnue '{conn.zone_b}'."
                 )
 
     # ------------------------------------------------------------------ #
