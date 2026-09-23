@@ -1,14 +1,16 @@
 """Simulateur graphique tkinter moderne et attractif pour Fly-in.
 
-Affiche le réseau de zones, les connexions avec leurs capacités, une grille
-spatiale pour évaluer les distances,
+Affiche le réseau de zones, les connexions avec leurs capacités,
+une grille spatiale pour évaluer les distances,
 et le déplacement des drones tour par tour.
 """
 
+from __future__ import annotations
 
 import math
 import tkinter as tk
 from collections import defaultdict
+from typing import Any
 
 from parser import ConfigParser, Zone
 
@@ -51,9 +53,9 @@ class Visualizer:
         parser: ConfigParser,
         paths: list[list[tuple[str, int]]],
         turn_lines: dict[int, str] | None = None,
-        scale: float = 100.0,
-        drone_radius: int = 11,
-        zone_radius: int = 24,
+        scale: float = 150.0,
+        drone_radius: int = 10,
+        zone_radius: int = 22,
     ) -> None:
         self.parser = parser
         self.paths = paths
@@ -170,8 +172,9 @@ class Visualizer:
                     1, 1, 13, 13, outline=color, width=2, dash=(2, 2)
                 )
             else:
-                indicator.create_rectangle(1, 1, 13, 13,
-                                           outline=color, width=2)
+                indicator.create_rectangle(
+                    1, 1, 13, 13, outline=color, width=2
+                )
 
             tk.Label(
                 item_box,
@@ -186,7 +189,7 @@ class Visualizer:
         control_frame = tk.Frame(self.root, bg="#edf2f7")
         control_frame.pack(fill=tk.X, padx=15, pady=(5, 10))
 
-        btn_style = {
+        btn_style: dict[str, Any] = {
             "font": ("Segoe UI", 9, "bold"),
             "bg": "#ffffff",
             "fg": "#2d3748",
@@ -254,12 +257,12 @@ class Visualizer:
         raw_w = span_x * calculated_scale + 2 * margin
         raw_h = span_y * calculated_scale + 2 * margin
 
-        max_w, max_h = 1200, 780
+        max_w, max_h = 1900, 900
 
         if raw_w <= max_w and raw_h <= max_h:
             self.effective_scale = calculated_scale
-            self.width = max(raw_w, 800)
-            self.height = max(raw_h, 500)
+            self.width = max(raw_w, 500)
+            self.height = max(raw_h, 200)
         else:
             self.effective_scale = min(
                 (max_w - 2 * margin) / span_x,
@@ -274,8 +277,11 @@ class Visualizer:
     def _to_screen(self, x: float, y: float) -> tuple[float, float]:
         """Convertit (x, y) monde en (px, py) écran."""
         px = self.margin + (x - self.min_x) * self.effective_scale
-        py = self.height - self.margin - \
-            (y - self.min_y) * self.effective_scale
+        py = (
+            self.height
+            - self.margin
+            - (y - self.min_y) * self.effective_scale
+        )
         return px, py
 
     def _color_to_hex(self, color: str) -> str:
@@ -363,10 +369,10 @@ class Visualizer:
             cap_text = f"c:{c.max_link_capacity}"
 
             self.canvas.create_rectangle(
-                mid_x - 12,
-                mid_y - 7,
-                mid_x + 12,
-                mid_y + 7,
+                mid_x - 10,
+                mid_y - 5,
+                mid_x + 10,
+                mid_y + 5,
                 fill="#ffffff",
                 outline=CONNECTION_COLOR,
                 width=1,
@@ -386,7 +392,7 @@ class Visualizer:
             fill_color = self._color_to_hex(z.color)
             outline_color = "#2d3748"
             width = 2
-            dash = None
+            dash: tuple[int, int] | None = None
 
             if z.zone_type == "blocked":
                 fill_color = ZONE_FILL_BLOCKED
@@ -411,43 +417,66 @@ class Visualizer:
             )
 
             # Cercle principal
+            oval_opts: dict[str, Any] = {
+                "fill": fill_color,
+                "outline": outline_color,
+                "width": width,
+            }
+            if dash is not None:
+                oval_opts["dash"] = dash
+
             self.canvas.create_oval(
                 x - self.zone_radius,
                 y - self.zone_radius,
                 x + self.zone_radius,
                 y + self.zone_radius,
-                fill=fill_color,
-                outline=outline_color,
-                width=width,
-                dash=dash,
+                **oval_opts,
             )
 
             # Nom du Hub
             self.canvas.create_text(
                 x,
-                y - self.zone_radius - 12,
+                y - self.zone_radius - 6,
                 text=name,
                 font=("Segoe UI", 6, "bold"),
                 fill="#1a202c",
             )
 
             # Badge Capacité de Zone
-            cap_label = "∞" if z.max_drones > 50 else f"max:{z.max_drones}"
-            self.canvas.create_rectangle(
-                x - 18,
-                y + self.zone_radius + 2,
-                x + 18,
-                y + self.zone_radius + 14,
-                fill="#ffffff",
-                outline="#a0aec0",
-            )
-            self.canvas.create_text(
-                x,
-                y + self.zone_radius + 8,
-                text=cap_label,
-                font=("Segoe UI", 5, "bold"),
-                fill="#4a5568",
-            )
+            if z.name in ("start", "goal"):
+                cap_label = "∞"
+                self.canvas.create_rectangle(
+                    x - 10,
+                    y + self.zone_radius,
+                    x + 10,
+                    y + self.zone_radius + 8,
+                    fill="#ffffff",
+                    outline="#a0aec0",
+                )
+                self.canvas.create_text(
+                    x,
+                    y + self.zone_radius + 5,
+                    text=cap_label,
+                    font=("Segoe UI", 8, "bold"),
+                    fill="#4a5568",
+                )
+            else:
+                cap_label = f"max:{z.max_drones}"
+                self.canvas.create_rectangle(
+                    x - 13,
+                    y + self.zone_radius,
+                    x + 13,
+                    y + self.zone_radius + 8,
+                    fill="#ffffff",
+                    outline="#a0aec0",
+                )
+                self.canvas.create_text(
+                    x,
+                    y + self.zone_radius + 4,
+                    text=cap_label,
+                    font=("Segoe UI", 5, "bold"),
+                    fill="#4a5568",
+                )
 
     def _find_position(
         self, timeline: dict[int, tuple[str, str | None]], turn: int
@@ -465,7 +494,9 @@ class Visualizer:
 
     def _draw_drones(self, turn: int) -> None:
         """Dessine les drones avec dispersion pour une visibilité claire."""
-        occupancy: dict[tuple[str, str | None], list[int]] = defaultdict(list)
+        occupancy: dict[
+            tuple[str, str | None], list[int]
+        ] = defaultdict(list)
 
         for drone_idx, timeline in enumerate(self.timelines):
             pos = self._find_position(timeline, turn)

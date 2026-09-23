@@ -2,11 +2,14 @@
 
 Algorithme :
     1. Recherche de multiples chemins disjoints/alternatifs (Start -> Goal).
-    2. Distribution dynamique des drones sur les chemins pour maximiser
-       le débit (pipelining) et minimiser le fait d'atteindre le dernier tour.
+    2. Distribution dynamique des drones sur les chemins.
     3. Validation spatio-temporelle garantissant les capacités de zones,
-       les temps de survol (restricted) et les capacités de liens.
+       les temps de survol (restricted),
+       les capacités de liens et l'interdiction
+       du marche arrière (pas de retour sur des zones déjà visitées).
 """
+
+from __future__ import annotations
 
 import argparse
 import math
@@ -21,18 +24,25 @@ def link_key(a: str, b: str) -> tuple[str, str]:
     return (a, b) if a < b else (b, a)
 
 
+def _default_int_dict() -> defaultdict[int, int]:
+    """
+    Fabrique typée pour les defaultdict imbriqués (compatible mypy --strict).
+    """
+    return defaultdict(int)
+
+
 class ReservationTable:
     """Table de réservation spatio-temporelle des zones et liens."""
 
     def __init__(self) -> None:
         # zone -> turn -> count
-        self.zone_count: dict[str, dict[int, int]] = defaultdict(
-            lambda: defaultdict(int)
+        self.zone_count: defaultdict[str, defaultdict[int, int]] = defaultdict(
+            _default_int_dict
         )
         # (a, b) -> turn -> count
-        self.link_count: dict[tuple[str, str], dict[int, int]] = defaultdict(
-            lambda: defaultdict(int)
-        )
+        self.link_count: defaultdict[
+            tuple[str, str], defaultdict[int, int]
+        ] = defaultdict(_default_int_dict)
 
     def can_enter_zone(self, zone: str, turn: int, cap: float) -> bool:
         """Vérifie si la zone a de la capacité au tour donné."""
@@ -56,7 +66,7 @@ class ReservationTable:
 
 
 class SpaceTimeAStar:
-    """A* spatio-temporel rapide sans explosion combinatoire."""
+    """A* spatio-temporel sans marche arrière ni boucle."""
 
     def __init__(
         self,
@@ -69,8 +79,8 @@ class SpaceTimeAStar:
         self.max_turns = max_turns
 
         self.zones: dict[str, Zone] = {}
-        for key in ("start_hub", "hub", "end_hub"):
-            for z in parser.get_zones(key):
+        for hub_key in ("start_hub", "hub", "end_hub"):
+            for z in parser.get_zones(hub_key):
                 self.zones[z.name] = z
 
         self.connections: list[Connection] = parser.get_connections()
@@ -90,8 +100,8 @@ class SpaceTimeAStar:
         # Capacités des liens
         self.link_caps: dict[tuple[str, str], int] = {}
         for c in self.connections:
-            key = link_key(c.zone_a, c.zone_b)
-            self.link_caps[key] = c.max_link_capacity
+            l_key: tuple[str, str] = link_key(c.zone_a, c.zone_b)
+            self.link_caps[l_key] = c.max_link_capacity
 
         # Adjacence
         self.adjacency: dict[str, list[str]] = defaultdict(list)
@@ -109,15 +119,24 @@ class SpaceTimeAStar:
         """Distance euclidienne admissible vers l'objectif."""
         gx, gy = self.zones[self.goal_name].coordinates
         x, y = self.zones[zone].coordinates
-        return math.hypot(x - gx, y - gy)
+        return float(math.hypot(x - gx, y - gy))
 
-    def _step_weight(self, dst: Zone) -> float:
-        """Poids algorithmique favorisant les zones 'priority'."""
-        if dst.zone_type == "priority":
-            return 0.8  # Biais favorable pour inciter l'A*
-        if dst.zone_type == "restricted":
-            return 2.0
-        return 1.0
+    def _is_zone_in_path(
+        self,
+        curr_state: tuple[str, int],
+        target_zone: str,
+        came_from: dict[tuple[str, int], tuple[str, int]],
+    ) -> bool:
+        """
+        Vérifie si target_zone a déjà été visitée
+        dans le chemin menant à curr_state.
+        """
+        curr: tuple[str, int] | None = curr_state
+        while curr is not None:
+            if curr[0] == target_zone:
+                return True
+            curr = came_from.get(curr)
+        return False
 
     def find_path(
         self, start_turn: int = 0
@@ -152,7 +171,7 @@ class SpaceTimeAStar:
                 path.reverse()
                 return path
 
-            # 1. Attente sur place (sauf sur le goal)
+            # 1. Attente sur place (autorisée sur la même zone)
             next_turn = turn + 1
             if next_turn <= self.max_turns:
                 if self.reservations.can_enter_zone(
@@ -174,6 +193,10 @@ class SpaceTimeAStar:
             for neighbor in self.adjacency.get(zone, []):
                 nb_zone = self.zones[neighbor]
                 if nb_zone.zone_type == "blocked":
+                    continue
+
+                # Interdiction de revenir sur une zone déjà visitée
+                if self._is_zone_in_path(state, neighbor, came_from):
                     continue
 
                 cost_turns = self._move_cost(nb_zone)
@@ -199,8 +222,10 @@ class SpaceTimeAStar:
                     continue
 
                 # Poids additif du pas
-                step_cost = 0.8 if nb_zone.zone_type == "priority" \
+                step_cost = (
+                    0.8 if nb_zone.zone_type == "priority"
                     else float(cost_turns)
+                )
                 new_g = g + step_cost
 
                 if new_g < g_cost.get(next_state, float("inf")):
@@ -332,11 +357,9 @@ def main() -> None:
         turn_lines = serialize_by_turn(paths)
 
         if args.no_gui:
-            # Mode terminal pur : affichage immédiat de toutes les lignes
             for turn in sorted(turn_lines.keys()):
                 print(turn_lines[turn])
         else:
-            # Mode GUI : transmission des lignes au visualiseur
             from visualizer import Visualizer
 
             viz = Visualizer(config, paths, turn_lines=turn_lines)
