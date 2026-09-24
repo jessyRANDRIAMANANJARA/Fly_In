@@ -1,11 +1,4 @@
-"""Simulateur graphique tkinter moderne et attractif pour Fly-in.
-
-Affiche le réseau de zones, les connexions avec leurs capacités,
-une grille spatiale pour évaluer les distances,
-et le déplacement des drones tour par tour.
-"""
-
-from __future__ import annotations
+#!bin/usr/env python3
 
 import math
 import tkinter as tk

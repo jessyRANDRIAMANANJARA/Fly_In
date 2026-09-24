@@ -1,9 +1,4 @@
-"""Parser et validateur de configuration pour le projet Fly-in.
-
-Charge, valide et extrait le graphe des zones, connexions et flottes de drones.
-"""
-
-from __future__ import annotations
+#!bin/usr/env python3
 
 import re
 from typing import NamedTuple

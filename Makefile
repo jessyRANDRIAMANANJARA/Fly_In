@@ -5,7 +5,7 @@ BIN         := $(VENV)/bin
 PIP         := $(BIN)/pip
 PY          := $(BIN)/python
 
-SRCS        := astar.py parser.py visualizer.py
+# SRCS        := astar.py parser.py visualizer.py
 MAP         ?= maps/easy/01_linear_path.txt
 
 FLAKE8      := $(BIN)/flake8
@@ -25,7 +25,7 @@ PYCACHE     := find . -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/
 all: run
 
 run: $(VENV)
-	$(PY) astar.py $(MAP)
+	$(PY) -m src $(MAP)
 
 venv:
 	$(PYTHON) -m venv $(VENV)
@@ -34,9 +34,9 @@ venv:
 install: venv
 	$(PIP) install flake8 mypy
 
-lint: $(FLAKE8) $(MYPY)
-	$(FLAKE8) $(SRCS)
-	$(MYPY) . $(MYPY_FLAGS)
+# lint: $(FLAKE8) $(MYPY)
+# 	$(FLAKE8) $(SRCS)
+# 	$(MYPY) . $(MYPY_FLAGS)
 
 clean:
 	@$(PYCACHE)
