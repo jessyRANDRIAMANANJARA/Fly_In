@@ -5,11 +5,13 @@ def link_key(a: str, b: str) -> tuple[str, str]:
     """Normalise la clé d'un lien bidirectionnel."""
     return (a, b) if a < b else (b, a)
 
+
 def _default_int_dict() -> defaultdict[int, int]:
     """
     Fabrique typée pour les defaultdict imbriqués (compatible mypy --strict).
     """
     return defaultdict(int)
+
 
 def serialize_by_turn(paths: list[list[tuple[str, int]]]) -> dict[int, str]:
     """

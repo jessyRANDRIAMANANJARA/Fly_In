@@ -5,7 +5,7 @@ import tkinter as tk
 from collections import defaultdict
 from typing import Any
 
-from parser import ConfigParser, Zone
+from parse import ConfigParser, Zone
 
 # Palette de couleurs élégantes pour les drones
 DRONE_COLORS: list[str] = [

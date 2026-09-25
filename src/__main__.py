@@ -1,7 +1,6 @@
 from parse import ConfigParser, InvalidConfigError
-from path_find import MultiAgentPlanner
-from src import argparse
-from utils import serialize_by_turn
+from path_find_algo import MultiAgentPlanner
+from src import argparse, serialize_by_turn
 
 
 def main() -> None:
@@ -39,7 +38,7 @@ def main() -> None:
             for turn in sorted(turn_lines.keys()):
                 print(turn_lines[turn])
         else:
-            from visualizer import Visualizer
+            from visual import Visualizer
 
             viz = Visualizer(config, paths, turn_lines=turn_lines)
             viz.run()
@@ -48,6 +47,9 @@ def main() -> None:
         print(f"Fichier introuvable : {e}")
     except InvalidConfigError as e:
         print(f"Configuration invalide : {e}")
+    except KeyboardInterrupt:
+        print("\nProgram Interrupted !!!")
 
 
-main()
+if __name__ == "__main__":
+    main()

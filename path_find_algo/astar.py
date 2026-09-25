@@ -1,8 +1,8 @@
 import math
 from heapq import heappop, heappush
 
-import parse
-import path_find
+from parse import ConfigParser, Connection, Zone
+from path_find_algo import reserve_table
 from src import defaultdict, link_key
 
 
@@ -11,20 +11,20 @@ class SpaceTimeAStar:
 
     def __init__(
         self,
-        parser: parse.ConfigParser,
-        reservations: path_find.ReservationTable,
+        parser: ConfigParser,
+        reservations: reserve_table.ReservationTable,
         max_turns: int = 200,
     ) -> None:
         self.parser = parser
         self.reservations = reservations
         self.max_turns = max_turns
 
-        self.zones: dict[str, parse.Zone] = {}
+        self.zones: dict[str, Zone] = {}
         for hub_key in ("start_hub", "hub", "end_hub"):
             for z in parser.get_zones(hub_key):
                 self.zones[z.name] = z
 
-        self.connections: list[parse.Connection] = parser.get_connections()
+        self.connections: list[Connection] = parser.get_connections()
         self.start_name: str = parser.get_zones("start_hub")[0].name
         self.goal_name: str = parser.get_zones("end_hub")[0].name
 
@@ -50,7 +50,7 @@ class SpaceTimeAStar:
             self.adjacency[c.zone_a].append(c.zone_b)
             self.adjacency[c.zone_b].append(c.zone_a)
 
-    def _move_cost(self, dst: parse.Zone) -> int:
+    def _move_cost(self, dst: Zone) -> int:
         """Durée du déplacement vers la zone cible."""
         if dst.zone_type == "restricted":
             return 2

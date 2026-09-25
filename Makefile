@@ -5,20 +5,21 @@ BIN         := $(VENV)/bin
 PIP         := $(BIN)/pip
 PY          := $(BIN)/python
 
-# SRCS        := astar.py parser.py visualizer.py
+SRCS        := parse/parser.py path_find_algo/agent_planner.py \
+				path_find_algo/astar.py path_find_algo/reserve_table.py \
+				visual/visualizer.py parse/__init__.py path_find_algo/__init__.py \
+				src/__init__.py src/utils.py visual/__init__.py \
+
 MAP         ?= maps/easy/01_linear_path.txt
 
-FLAKE8      := $(BIN)/flake8
-MYPY        := $(BIN)/mypy
+FLAKE8      := flake8
+MYPY        := mypy
 
 MYPY_FLAGS  := --warn-return-any
 MYPY_FLAGS  += --warn-unused-ignores
 MYPY_FLAGS  += --ignore-missing-imports
 MYPY_FLAGS  += --disallow-untyped-defs
 MYPY_FLAGS  += --check-untyped-defs
-MYPY_FLAGS  += --strict
-
-PYCACHE     := find . -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
 
 .PHONY: all run venv install lint clean fclean re check-tk
 
@@ -34,22 +35,25 @@ venv:
 install: venv
 	$(PIP) install flake8 mypy
 
-# lint: $(FLAKE8) $(MYPY)
-# 	$(FLAKE8) $(SRCS)
-# 	$(MYPY) . $(MYPY_FLAGS)
+lint: 
+	@$(FLAKE8) $(SRCS)
+	@$(MYPY) $(SRCS) $(MYPY_FLAGS)
+
+lint-strict: lint
+	@$(MYPY) . --strict
 
 clean:
-	@$(PYCACHE)
-	@rm -rf .mypy_cache .pytest_cache
+	@find . -type d -name __pycache__ -exec rm -rf {} +
+	@find . -type d -name .pytest_cache -exec rm -rf {} +
+	@find . -type d -name .mypy_cache -exec rm -rf {} +
+	@find . -name "*.pyc" -delete
+	@echo "All cached file are cleaned!!"
 
 fclean: clean
-	rm -rf $(VENV)
+	@rm -rf $(VENV)
+	@echo "All cached file are cleaned with .venv file!!"
 
-re: fclean all
-
-$(FLAKE8) $(MYPY):
-	@$(MAKE) install
-
+re: fclean venv all
 
 check-tk:
 	@$(PY) -c "import tkinter" 2>/dev/null \
