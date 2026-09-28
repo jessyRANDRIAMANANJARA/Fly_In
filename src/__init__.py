@@ -1,14 +1,8 @@
-import argparse
-import math
-from collections import defaultdict
+"""Fly-in drone routing system package."""
 
-from src.utils import _default_int_dict, link_key, serialize_by_turn
+from src.utils import link_key, serialize_by_turn
 
-__all__ = [
-    '_default_int_dict',
-    'argparse',
-    'defaultdict',
-    'link_key',
-    'math',
-    'serialize_by_turn'
-    ]
+__all__=["link_key", "serialize_by_turn"]
+
+__version__ = "1.0.0"
+__author__ = "hrandri2"

@@ -1,5 +1,5 @@
-import path_find_algo
-from parse import ConfigParser
+import src.pathfinding as pathfind
+from src.parser import ConfigParser
 
 
 class MultiAgentPlanner:
@@ -7,8 +7,8 @@ class MultiAgentPlanner:
 
     def __init__(self, parser: ConfigParser, max_turns: int = 200) -> None:
         self.parser = parser
-        self.reservations = path_find_algo.reserve_table.ReservationTable()
-        self.searcher = path_find_algo.SpaceTimeAStar(
+        self.reservations = pathfind.reservation.ReservationTable()
+        self.searcher = pathfind.SpaceTimeAStar(
             parser, self.reservations, max_turns
             )
         self.nbr_drones: int = parser.get_nbr_drones()

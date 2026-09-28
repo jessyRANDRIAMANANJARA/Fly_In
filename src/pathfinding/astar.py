@@ -1,9 +1,11 @@
 import math
+from collections import defaultdict
 from heapq import heappop, heappush
 
-from parse import ConfigParser, Connection, Zone
-from path_find_algo import reserve_table
-from src import defaultdict, link_key
+from src import link_key
+from src.models import Connection, Zone
+from src.parser import ConfigParser
+from src.pathfinding import reservation
 
 
 class SpaceTimeAStar:
@@ -12,7 +14,7 @@ class SpaceTimeAStar:
     def __init__(
         self,
         parser: ConfigParser,
-        reservations: reserve_table.ReservationTable,
+        reservations: reservation.ReservationTable,
         max_turns: int = 200,
     ) -> None:
         self.parser = parser

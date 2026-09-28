@@ -5,10 +5,18 @@ BIN         := $(VENV)/bin
 PIP         := $(BIN)/pip
 PY          := $(BIN)/python
 
-SRCS        := parse/parser.py path_find_algo/agent_planner.py \
-				path_find_algo/astar.py path_find_algo/reserve_table.py \
-				visual/visualizer.py parse/__init__.py path_find_algo/__init__.py \
-				src/__init__.py src/utils.py visual/__init__.py \
+# ✅ ADAPTER CES SRCS
+SRCS        := src/main.py \
+               src/models/zone.py \
+               src/models/connection.py \
+               src/models/drone.py \
+               src/parser/config_parser.py \
+               src/parser/exceptions.py \
+               src/simulation/engine.py \
+               src/simulation/output.py \
+               src/pathfinding/astar.py \
+               src/pathfinding/planner.py \
+               src/visualization/visualizer.py
 
 MAP         ?= maps/easy/01_linear_path.txt
 
@@ -17,11 +25,10 @@ MYPY        := mypy
 
 MYPY_FLAGS  := --warn-return-any
 MYPY_FLAGS  += --warn-unused-ignores
-MYPY_FLAGS  += --ignore-missing-imports
 MYPY_FLAGS  += --disallow-untyped-defs
 MYPY_FLAGS  += --check-untyped-defs
 
-.PHONY: all run venv install lint clean fclean re check-tk
+.PHONY: all run venv install lint clean fclean re
 
 all: run
 
@@ -36,26 +43,23 @@ install: venv
 	$(PIP) install flake8 mypy
 
 lint: 
+	@echo "Running flake8..."
 	@$(FLAKE8) $(SRCS)
+	@echo "Running mypy..."
 	@$(MYPY) $(SRCS) $(MYPY_FLAGS)
 
 lint-strict: lint
 	@$(MYPY) . --strict
 
 clean:
-	@find . -type d -name __pycache__ -exec rm -rf {} +
-	@find . -type d -name .pytest_cache -exec rm -rf {} +
-	@find . -type d -name .mypy_cache -exec rm -rf {} +
+	@find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+	@find . -type d -name .pytest_cache -exec rm -rf {} + 2>/dev/null || true
+	@find . -type d -name .mypy_cache -exec rm -rf {} + 2>/dev/null || true
 	@find . -name "*.pyc" -delete
-	@echo "All cached file are cleaned!!"
+	@echo "Clean done!"
 
 fclean: clean
 	@rm -rf $(VENV)
-	@echo "All cached file are cleaned with .venv file!!"
+	@echo "Fclean done!"
 
-re: fclean venv all
-
-check-tk:
-	@$(PY) -c "import tkinter" 2>/dev/null \
-		&& echo "✅ tkinter OK" \
-		|| (echo "❌ tkinter manquant. Installe python3-tk (Debian/Ubuntu) ou brew install python-tk (macOS)"; exit 1)
+re: fclean install run

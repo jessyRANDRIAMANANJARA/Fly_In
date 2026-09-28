@@ -1,5 +1,13 @@
-from src import _default_int_dict, defaultdict, link_key
+from collections import defaultdict
 
+from src import link_key
+
+
+def _default_int_dict() -> defaultdict[int, int]:
+    """
+    Fabrique typée pour les defaultdict imbriqués (compatible mypy --strict).
+    """
+    return defaultdict(int)
 
 class ReservationTable:
     """Table de réservation spatio-temporelle des zones et liens."""

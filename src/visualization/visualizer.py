@@ -5,7 +5,8 @@ import tkinter as tk
 from collections import defaultdict
 from typing import Any
 
-from parse import ConfigParser, Zone
+from src.models import Zone, ZoneType
+from src.parser import ConfigParser
 
 # Palette de couleurs élégantes pour les drones
 DRONE_COLORS: list[str] = [
@@ -387,15 +388,15 @@ class Visualizer:
             width = 2
             dash: tuple[int, int] | None = None
 
-            if z.zone_type == "blocked":
+            if z.zone_type == ZoneType.BLOCKED:
                 fill_color = ZONE_FILL_BLOCKED
                 outline_color = ZONE_OUTLINE_BLOCKED
                 width = 3
-            elif z.zone_type == "restricted":
+            elif z.zone_type == ZoneType.RESTRICTED:
                 outline_color = ZONE_OUTLINE_RESTRICTED
                 width = 3
                 dash = (4, 3)
-            elif z.zone_type == "priority":
+            elif z.zone_type == ZoneType.PRIORITY:
                 outline_color = ZONE_OUTLINE_PRIORITY
                 width = 4
 
@@ -482,7 +483,8 @@ class Visualizer:
         if prev_turns:
             return timeline[max(prev_turns)]
 
-        start_zone = self.paths[0][0][0] if self.paths else ""
+        start_hubs = self.parser.get_zones("start_hub")
+        start_zone = start_hubs[0].name if start_hubs else ""
         return (start_zone, None)
 
     def _draw_drones(self, turn: int) -> None:
