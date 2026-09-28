@@ -6,52 +6,23 @@ from src.models.connection import Connection
 from src.models.zone import Zone, ZoneType
 from src.parser.exceptions import ConfigError
 
-"""Configuration parser module for drone routing simulation.
-
-This module handles parsing and validation of map configuration files
-following the Fly-in format specification.
-
-Format:
-    nb_drones: <positive_integer>
-    start_hub: <name> <x> <y> [metadata]
-    end_hub: <name> <x> <y> [metadata]
-    hub: <name> <x> <y> [metadata]
-    connection: <zone1>-<zone2> [max_link_capacity=<int>]
-
-Metadata:
-    zone=<type>              : Type de zone (
-                                normal, blocked, restricted, priority
-                                )
-    color=<value>            : Couleur pour représentation visuelle
-    max_drones=<int>         : Capacité maximale de drones
-
-Example:
-    >>> parser = ConfigParser("maps/easy/01_linear_path.txt")
-    >>> parser.validate()
-    >>> zones = parser.get_all_zones()
-"""
-
-
-
 
 class ConfigParser:
     """Parser for drone routing configuration files.
-    
+
     Handles parsing, validation, and querying of map configuration files.
     Supports zone definitions, connections, and drone counts with full
     error reporting including line numbers.
     """
-
-    # Regex patterns
     METADATA_PATTERN = r"\[(.*?)\]"
     METADATA_TAG_PATTERN = r"(\w+)=([^\s,\]]*)"
 
     def __init__(self, filepath: str) -> None:
         """Initialize parser and load configuration.
-        
+
         Args:
             filepath: Path to configuration file.
-            
+
         Raises:
             ConfigError: If file cannot be read or format is invalid.
         """
@@ -64,14 +35,12 @@ class ConfigParser:
         self._all_zones: dict[str, Zone] = {}
         self._parse()
 
-    # -------- Private Methods -------- #
-
     def _clean_line(self, raw_line: str) -> str:
         """Remove comments and extra whitespace from line.
-        
+
         Args:
             raw_line: Raw line from file.
-            
+
         Returns:
             Cleaned line without comments or trailing whitespace.
         """
@@ -80,15 +49,15 @@ class ConfigParser:
 
     def _parse_zone_metadata(self, raw_val: str) -> dict[str, str | int]:
         """Extract and validate zone metadata from brackets.
-        
+
         Format: [zone=type color=value max_drones=int]
-        
+
         Args:
             raw_val: Raw zone definition line.
-            
+
         Returns:
             Dictionary with parsed metadata (zone, color, max_drones).
-            
+
         Raises:
             ConfigError: If metadata is invalid.
         """
@@ -139,16 +108,16 @@ class ConfigParser:
 
     def _parse_zone(self, line_num: int, raw_val: str) -> Zone:
         """Parse a zone definition line.
-        
+
         Format: <name> <x> <y> [metadata]
-        
+
         Args:
             line_num: Line number for error reporting.
             raw_val: Raw zone definition.
-            
+
         Returns:
             Parsed Zone object.
-            
+
         Raises:
             ConfigError: If zone definition is invalid.
         """
@@ -177,7 +146,8 @@ class ConfigParser:
         except ValueError as e:
             raise ConfigError(
                 line_num,
-                f"Coordinates must be integers, got '{tokens[1]}' '{tokens[2]}'"
+                "Coordinates must be integers, "
+                f"got '{tokens[1]}' '{tokens[2]}'"
             ) from e
 
         # Parse metadata
@@ -197,16 +167,16 @@ class ConfigParser:
 
     def _parse_connection(self, line_num: int, raw_val: str) -> Connection:
         """Parse a connection definition line.
-        
+
         Format: <zone1>-<zone2> [max_link_capacity=<int>]
-        
+
         Args:
             line_num: Line number for error reporting.
             raw_val: Raw connection definition.
-            
+
         Returns:
             Parsed Connection object.
-            
+
         Raises:
             ConfigError: If connection definition is invalid.
         """
@@ -254,7 +224,7 @@ class ConfigParser:
 
     def _parse(self) -> None:
         """Parse configuration file in single pass.
-        
+
         Raises:
             ConfigError: If file cannot be read or format is invalid.
         """
@@ -339,7 +309,7 @@ class ConfigParser:
 
     def validate(self) -> None:
         """Validate overall configuration consistency.
-        
+
         Raises:
             ConfigError: If configuration is invalid.
         """
@@ -377,10 +347,10 @@ class ConfigParser:
 
     def get_zones(self, key_filter: str) -> list[Zone]:
         """Get zones by type filter.
-        
+
         Args:
             key_filter: Type filter ('start_hub', 'end_hub', or 'hub').
-            
+
         Returns:
             List of zones matching the filter.
         """
@@ -394,7 +364,7 @@ class ConfigParser:
 
     def get_all_zones(self) -> list[Zone]:
         """Get all zones (start + end + regular).
-        
+
         Returns:
             List of all zones in the configuration.
         """

@@ -352,21 +352,8 @@ pip install -r requirements.txt
 ## Contributing
 
 Peer review guidelines:
+
 1. Verify all drones reach destination
 2. Check simulation output matches specification format
 3. Validate that no zone capacity is exceeded
 4. Confirm turn count is optimal or near-optimal
-
----
-
-## License
-
-This project is part of the 42 curriculum and follows standard 42 guidelines.
-
----
-
-**Version**: 1.6  
-**Last Updated**: 2026-09-28  
-**Status**: Complete ✅
-
-For more information, visit: https://www.42.fr

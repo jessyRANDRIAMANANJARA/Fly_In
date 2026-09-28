@@ -1,6 +1,3 @@
-"""Custom exceptions for parser module."""
-
-
 class ConfigError(Exception):
     """Exception raised when configuration parsing fails.
 
@@ -8,10 +5,10 @@ class ConfigError(Exception):
         line_num: Line number where error occurred (1-indexed).
         message: Error description.
     """
-    
+
     def __init__(self, line_num: int, message: str) -> None:
         """Initialize configuration error.
-        
+
         Args:
             line_num: Line number in config file.
             message: Error message.
