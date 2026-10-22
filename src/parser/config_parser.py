@@ -62,9 +62,9 @@ class ConfigParser:
             ConfigError: If metadata is invalid.
         """
         metadata: dict[str, str | int] = {
-            "zone": "normal",
-            "color": "none",
-            "max_drones": 1,
+            "zone":"normal",
+            "color":"none",
+            "max_drones":1,
         }
 
         match = re.search(self.METADATA_PATTERN, raw_val)

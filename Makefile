@@ -40,7 +40,7 @@ venv:
 	$(PIP) install --upgrade pip
 
 install: venv
-	$(PIP) install flake8 mypy
+	$(PIP) install flake8 mypy pytest
 
 lint: 
 	@echo "Running flake8..."
