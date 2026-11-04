@@ -143,7 +143,8 @@ class Visualizer:
         legend_frame.pack(side=tk.RIGHT)
 
         items = [
-            ("Normal", "#cbd5e0", "solid"),
+            # ("Normal", "#cbd5e0", "solid"),
+            ("Normal", "#000000", "solid"),
             ("Priority (-0.2 cost)", ZONE_OUTLINE_PRIORITY, "solid"),
             ("Restricted (2 turns)", ZONE_OUTLINE_RESTRICTED, "dashed"),
             ("Blocked", ZONE_OUTLINE_BLOCKED, "solid"),
@@ -225,7 +226,7 @@ class Visualizer:
             fg="#4a5568",
         ).pack(side=tk.LEFT, padx=5)
 
-        self.speed_var = tk.IntVar(value=800)
+        self.speed_var = tk.IntVar(value=500)
         self.speed_slider = tk.Scale(
             speed_frame,
             from_=50,

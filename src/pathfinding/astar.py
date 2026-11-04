@@ -166,7 +166,7 @@ class SpaceTimeAStar:
 
                 # Poids additif du pas
                 step_cost = (
-                    0.8 if nb_zone.zone_type == "priority"
+                    0.5 if nb_zone.zone_type == "priority"
                     else float(cost_turns)
                 )
                 new_g = g + step_cost

@@ -6,17 +6,24 @@ PIP         := $(BIN)/pip
 PY          := $(BIN)/python
 
 # ✅ ADAPTER CES SRCS
-SRCS        := src/main.py \
-               src/models/zone.py \
+SRCS        := src/models/zone.py \
                src/models/connection.py \
                src/models/drone.py \
+               src/models/__init__.py \
                src/parser/config_parser.py \
                src/parser/exceptions.py \
+               src/parser/__init__.py \
                src/simulation/engine.py \
                src/simulation/output.py \
+               src/simulation/__init__.py \
                src/pathfinding/astar.py \
                src/pathfinding/planner.py \
-               src/visualization/visualizer.py
+               src/pathfinding/__init__.py \
+               src/visualization/visualizer.py \
+               src/visualization/__init__.py \
+               src/__init__.py \
+               src/__main__.py \
+               src/utils.py \
 
 MAP         ?= maps/easy/01_linear_path.txt
 

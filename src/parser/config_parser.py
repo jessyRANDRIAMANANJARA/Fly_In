@@ -62,9 +62,9 @@ class ConfigParser:
             ConfigError: If metadata is invalid.
         """
         metadata: dict[str, str | int] = {
-            "zone":"normal",
-            "color":"none",
-            "max_drones":1,
+            "zone": "normal",
+            "color": "none",
+            "max_drones": 1,
         }
 
         match = re.search(self.METADATA_PATTERN, raw_val)
@@ -250,61 +250,56 @@ class ConfigParser:
             val = val.strip()
 
             # Process by key type
-            try:
-                if key == "nb_drones":
-                    try:
-                        self.nb_drones = int(val)
-                        if self.nb_drones < 1:
-                            raise ValueError()
-                    except ValueError as e:
-                        raise ConfigError(
-                            line_num,
-                            "nb_drones must be positive integer"
-                        ) from e
+            if key == "nb_drones":
+                try:
+                    self.nb_drones = int(val)
+                    if self.nb_drones < 1:
+                        raise ValueError()
+                except ValueError as e:
+                    raise ConfigError(
+                        line_num,
+                        "nb_drones must be positive integer"
+                    ) from e
 
-                elif key in ("start_hub", "end_hub", "hub"):
-                    zone = self._parse_zone(line_num, val)
-                    if zone.name in self._all_zones:
+            elif key in ("start_hub", "end_hub", "hub"):
+                zone = self._parse_zone(line_num, val)
+                if zone.name in self._all_zones:
+                    raise ConfigError(
+                        line_num,
+                        f"Duplicate zone name '{zone.name}'"
+                    )
+                self._all_zones[zone.name] = zone
+
+                if key == "start_hub":
+                    if self.start_hub is not None:
                         raise ConfigError(
                             line_num,
-                            f"Duplicate zone name '{zone.name}'"
+                            "Only one start_hub allowed"
                         )
-                    self._all_zones[zone.name] = zone
-
-                    if key == "start_hub":
-                        if self.start_hub is not None:
-                            raise ConfigError(
-                                line_num,
-                                "Only one start_hub allowed"
-                            )
-                        self.start_hub = zone
-                    elif key == "end_hub":
-                        if self.end_hub is not None:
-                            raise ConfigError(
-                                line_num,
-                                "Only one end_hub allowed"
-                            )
-                        self.end_hub = zone
-                    else:
-                        self.hubs[zone.name] = zone
-
-                elif key == "connection":
-                    conn = self._parse_connection(line_num, val)
-                    pair = conn.zones
-                    if pair in seen_connections:
+                    self.start_hub = zone
+                elif key == "end_hub":
+                    if self.end_hub is not None:
                         raise ConfigError(
                             line_num,
-                            f"Duplicate connection '{conn}'"
+                            "Only one end_hub allowed"
                         )
-                    seen_connections.add(pair)
-                    self.connections.append(conn)
-
+                    self.end_hub = zone
                 else:
-                    raise ConfigError(line_num, f"Unknown key '{key}'")
+                    self.hubs[zone.name] = zone
 
-            except ConfigError:
-                raise
+            elif key == "connection":
+                conn = self._parse_connection(line_num, val)
+                pair = conn.zones
+                if pair in seen_connections:
+                    raise ConfigError(
+                        line_num,
+                        f"Duplicate connection '{conn}'"
+                    )
+                seen_connections.add(pair)
+                self.connections.append(conn)
 
+            else:
+                raise ConfigError(line_num, f"Unknown key '{key}'")
     # -------- Validation -------- #
 
     def validate(self) -> None:
